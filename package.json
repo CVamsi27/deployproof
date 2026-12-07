@@ -32,7 +32,7 @@
     "pack:check:pnpm": "node scripts/verify-package.js --pnpm"
   },
   "dependencies": {
-    "@vercel/nft": "1.11.0",
+    "@vercel/nft": "1.11.20",
     "acorn": "8.19.0"
   },
   "repository": {
