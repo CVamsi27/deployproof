@@ -32,8 +32,18 @@ try {
   else {
     const split = args.indexOf('--');
     const command = split < 0 ? [] : args.slice(split + 1);
-    const { values, positionals } = parseArgs({ args: split < 0 ? args : args.slice(0, split), allowPositionals: true, strict: true, options: { entry: { type: 'string' }, json: { type: 'boolean', default: false }, 'smoke-image': { type: 'string' } } });
-    if (positionals.length !== 2 || positionals[0] !== 'check' || !values.entry || Boolean(values['smoke-image']) !== Boolean(command.length)) throw new Error(usage);
+    const { values, positionals, tokens } = parseArgs({ tokens: true, args: split < 0 ? args : args.slice(0, split), allowPositionals: true, strict: true, options: { entry: { type: 'string' }, json: { type: 'boolean', default: false }, 'smoke-image': { type: 'string' } } });
+    const seen = new Set();
+    for (const token of tokens) {
+      if (token.kind !== 'option' || token.name === 'json') continue;
+      if (seen.has(token.name)) throw new Error(usage);
+      seen.add(token.name);
+    }
+    const smoke = seen.has('smoke-image');
+    if (positionals.length !== 2 || positionals[0] !== 'check' || !values.entry?.trim() ||
+        smoke !== (split >= 0) || (smoke && (!values['smoke-image']?.trim() || !command[0]?.trim()))) {
+      throw new Error(usage);
+    }
     const report = await checkArtifact(positionals[1], { entry: values.entry });
     if (values['smoke-image'] && report.execution === 'completed') report.smoke = await smokeArtifact(positionals[1], { image: values['smoke-image'], command });
     if (values.json) process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
