@@ -35,12 +35,32 @@ test('the measurement gate fails when its independent baseline disagrees with a 
   try {
     const engine = await fakeEngine(root);
     const result = spawnSync(process.execPath, [fileURLToPath(new URL('../examples/measure.js', import.meta.url))], {
-      encoding: 'utf8', timeout: 15000, env: { ...process.env, CONTAINER_CLI: engine.binary },
+      // Six controls launch 90 sequential fake clients. Allow for process startup
+      // on slower hosts while retaining the production timeout on each call.
+      encoding: 'utf8', timeout: 30000, env: { ...process.env, CONTAINER_CLI: engine.binary },
     });
     assert.equal(result.error, undefined);
     const report = JSON.parse(result.stdout);
     assert.equal(report.records.length, 6);
+    for (const record of report.records) assert.equal(record.handwrittenContainer.cleanup, 'completed');
     assert.ok(report.records.some(record => record.expected === 'failed' && record.handwrittenContainer.status === 'passed'));
     assert.equal(result.status, 1, 'The measurement gate must reject the observed disagreement.');
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test('CLI refuses a shadowed entry and incomplete smoke arguments before inspection', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'deployproof-options-'));
+  try {
+    await writeFile(join(root, 'ok.js'), 'module.exports = 1;');
+    for (const flags of [
+      ['--entry=missing.js', '--entry', 'ok.js'],
+      ['--entry', 'ok.js', '--'],
+      ['--entry=ok.js', '--smoke-image='],
+      ['--entry=ok.js', '--smoke-image', 'one', '--smoke-image=two', '--', 'node'],
+    ]) {
+      const result = run(['check', root, ...flags]);
+      assert.equal(result.status, 2, result.stdout);
+      assert.equal(result.stdout, '');
+    }
   } finally { await rm(root, { recursive: true, force: true }); }
 });

@@ -46,6 +46,8 @@ If the result helps, [keep the check in CI](docs/ci.md). Add the pinned dev depe
 
 Using pnpm workspaces? The [real pnpm deployment example](examples/pnpm/README.md) runs pnpm 11.23.0 against four synthetic controls. It demonstrates an ordinary copy with escaping workspace links and deploy outputs with missing module/asset files, alongside a contained healthy deploy. Optional smoke uses OrbStack.
 
+Supply one `--entry` per check. To inspect multiple entrypoints, run one check for each. A smoke test requires one `--smoke-image` and a command after `--`. The source CLI rejects duplicate values or incomplete smoke options with exit 2 before inspecting the artifact.
+
 ## What the alpha covers
 
 - Built `.js`, `.mjs` and `.cjs` entries, traced with [Node File Trace](https://github.com/vercel/nft).
